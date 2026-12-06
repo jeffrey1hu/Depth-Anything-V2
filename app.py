@@ -1,3 +1,4 @@
+import argparse
 import glob
 import gradio as gr
 import matplotlib
@@ -8,6 +9,7 @@ import tempfile
 from gradio_imageslider import ImageSlider
 
 from depth_anything_v2.dpt import DepthAnythingV2
+from depth_anything_v2.util.device import resolve_device
 
 css = """
 #img-display-container {
@@ -23,7 +25,11 @@ css = """
     height: 62px;
 }
 """
-DEVICE = 'cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu'
+parser = argparse.ArgumentParser(description='Depth Anything V2 demo')
+parser.add_argument('--device', type=str, default=None, help='device override, e.g. musa, cuda, mps, or cpu')
+args = parser.parse_args()
+
+DEVICE = resolve_device(args.device)
 model_configs = {
     'vits': {'encoder': 'vits', 'features': 64, 'out_channels': [48, 96, 192, 384]},
     'vitb': {'encoder': 'vitb', 'features': 128, 'out_channels': [96, 192, 384, 768]},

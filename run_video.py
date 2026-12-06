@@ -7,6 +7,7 @@ import os
 import torch
 
 from depth_anything_v2.dpt import DepthAnythingV2
+from depth_anything_v2.util.device import resolve_device
 
 
 if __name__ == '__main__':
@@ -15,6 +16,7 @@ if __name__ == '__main__':
     parser.add_argument('--video-path', type=str)
     parser.add_argument('--input-size', type=int, default=518)
     parser.add_argument('--outdir', type=str, default='./vis_video_depth')
+    parser.add_argument('--device', type=str, default=None, help='device override, e.g. musa, cuda, mps, or cpu')
     
     parser.add_argument('--encoder', type=str, default='vitl', choices=['vits', 'vitb', 'vitl', 'vitg'])
     
@@ -23,7 +25,7 @@ if __name__ == '__main__':
     
     args = parser.parse_args()
     
-    DEVICE = 'cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu'
+    DEVICE = resolve_device(args.device)
     
     model_configs = {
         'vits': {'encoder': 'vits', 'features': 64, 'out_channels': [48, 96, 192, 384]},

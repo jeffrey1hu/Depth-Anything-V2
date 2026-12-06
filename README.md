@@ -60,8 +60,9 @@ import cv2
 import torch
 
 from depth_anything_v2.dpt import DepthAnythingV2
+from depth_anything_v2.util.device import resolve_device
 
-DEVICE = 'cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu'
+DEVICE = resolve_device()  # musa > cuda > mps > cpu
 
 model_configs = {
     'vits': {'encoder': 'vits', 'features': 64, 'out_channels': [48, 96, 192, 384]},
@@ -78,6 +79,12 @@ model = model.to(DEVICE).eval()
 
 raw_img = cv2.imread('your/image/path')
 depth = model.infer_image(raw_img) # HxW raw depth map in numpy
+```
+
+On a machine with `torch_musa` installed, automatic device selection prefers `musa:0`. You can also require a specific device explicitly:
+
+```bash
+python run.py --encoder vits --img-path assets/examples --outdir results/depth_vits_musa --device musa
 ```
 
 If you do not want to clone this repository, you can also load our models through [Transformers](https://github.com/huggingface/transformers/). Below is a simple code snippet. Please refer to the [official page](https://huggingface.co/docs/transformers/main/en/model_doc/depth_anything_v2) for more details.
@@ -99,11 +106,12 @@ depth = pipe(image)["depth"]
 python run.py \
   --encoder <vits | vitb | vitl | vitg> \
   --img-path <path> --outdir <outdir> \
-  [--input-size <size>] [--pred-only] [--grayscale]
+  [--input-size <size>] [--device <musa | cuda | mps | cpu>] [--pred-only] [--grayscale]
 ```
 Options:
 - `--img-path`: You can either 1) point it to an image directory storing all interested images, 2) point it to a single image, or 3) point it to a text file storing all image paths.
 - `--input-size` (optional): By default, we use input size `518` for model inference. ***You can increase the size for even more fine-grained results.***
+- `--device` (optional): Override automatic device selection (`musa`, `musa:0`, `cuda`, `mps`, or `cpu`).
 - `--pred-only` (optional): Only save the predicted depth map, without raw image.
 - `--grayscale` (optional): Save the grayscale depth map, without applying color palette.
 
@@ -118,7 +126,7 @@ python run.py --encoder vitl --img-path assets/examples --outdir depth_vis
 python run_video.py \
   --encoder <vits | vitb | vitl | vitg> \
   --video-path assets/examples_video --outdir video_depth_vis \
-  [--input-size <size>] [--pred-only] [--grayscale]
+  [--input-size <size>] [--device <musa | cuda | mps | cpu>] [--pred-only] [--grayscale]
 ```
 
 ***Our larger model has better temporal consistency on videos.***
@@ -130,6 +138,8 @@ To use our gradio demo locally:
 ```bash
 python app.py
 ```
+
+Use `python app.py --device musa` to require MUSA explicitly.
 
 You can also try our [online demo](https://huggingface.co/spaces/Depth-Anything/Depth-Anything-V2).
 
